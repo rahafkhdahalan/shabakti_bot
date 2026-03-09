@@ -1,0 +1,1722 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<title>كروت الإنترنت</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+/* ══════════════════════════════════════════════
+   المتغيرات والأساس
+══════════════════════════════════════════════ */
+:root {
+  --bg:          #17212b;
+  --bg2:         #1c2733;
+  --card:        #242f3d;
+  --card2:       #2b3a4a;
+  --border:      #2f4055;
+  --blue:        #2AABEE;
+  --blue-dark:   #1a8bc9;
+  --blue-glow:   rgba(42,171,238,0.15);
+  --green:       #4CAF50;
+  --red:         #ef5350;
+  --orange:      #FF9800;
+  --text:        #e8edf2;
+  --muted:       #708499;
+  --muted2:      #4a6077;
+  --gold:        #FFD700;
+  --radius:      14px;
+  --radius-sm:   8px;
+  --shadow:      0 4px 24px rgba(0,0,0,0.4);
+  --transition:  0.22s cubic-bezier(0.4,0,0.2,1);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+body {
+  font-family: 'Segoe UI', Tahoma, -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* ══════════════════════════════════════════════
+   Screens System
+══════════════════════════════════════════════ */
+.screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  transform: translateX(30px);
+  pointer-events: none;
+  transition: opacity var(--transition), transform var(--transition);
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: 100vh;
+  padding-bottom: 24px;
+}
+.screen.active {
+  opacity: 1;
+  transform: translateX(0);
+  pointer-events: all;
+}
+.screen.exit {
+  opacity: 0;
+  transform: translateX(-30px);
+}
+
+/* ══════════════════════════════════════════════
+   Loading
+══════════════════════════════════════════════ */
+#screen-loading {
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  z-index: 100;
+}
+.loader-ring {
+  width: 56px; height: 56px;
+  border: 3px solid var(--border);
+  border-top-color: var(--blue);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loader-brand {
+  margin-top: 20px;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--blue);
+  letter-spacing: 0.5px;
+}
+
+/* ══════════════════════════════════════════════
+   Header
+══════════════════════════════════════════════ */
+.header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px 12px;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  backdrop-filter: blur(8px);
+}
+.header-title {
+  flex: 1;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+}
+.header-sub {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 400;
+  display: block;
+}
+.back-btn {
+  width: 36px; height: 36px;
+  background: var(--card);
+  border: none;
+  border-radius: 10px;
+  color: var(--blue);
+  font-size: 18px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background var(--transition), transform var(--transition);
+  flex-shrink: 0;
+}
+.back-btn:active { background: var(--card2); transform: scale(0.92); }
+
+/* ══════════════════════════════════════════════
+   Main Menu (Home)
+══════════════════════════════════════════════ */
+.hero {
+  padding: 32px 20px 24px;
+  text-align: center;
+}
+.hero-icon {
+  width: 80px; height: 80px;
+  background: linear-gradient(135deg, var(--blue), var(--blue-dark));
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 38px;
+  margin: 0 auto 16px;
+  box-shadow: 0 8px 32px var(--blue-glow);
+}
+.hero-title {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+.hero-sub {
+  font-size: 14px;
+  color: var(--muted);
+}
+.hero-user {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 6px 14px;
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.hero-user b { color: var(--text); }
+
+.menu-grid {
+  padding: 0 16px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.menu-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 16px;
+  cursor: pointer;
+  transition: all var(--transition);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+.menu-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, transparent, rgba(42,171,238,0.04));
+  opacity: 0;
+  transition: opacity var(--transition);
+}
+.menu-card:active::before { opacity: 1; }
+.menu-card:active { transform: scale(0.96); border-color: var(--blue); }
+.menu-card .icon {
+  width: 52px; height: 52px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+}
+.menu-card .icon.blue  { background: rgba(42,171,238,0.15); }
+.menu-card .icon.green { background: rgba(76,175,80,0.15); }
+.menu-card .icon.gold  { background: rgba(255,215,0,0.12); }
+.menu-card .icon.red   { background: rgba(239,83,80,0.15); }
+.menu-card .label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+.menu-card .desc {
+  font-size: 12px;
+  color: var(--muted);
+}
+.menu-card.full { grid-column: 1 / -1; flex-direction: row; text-align: right; padding: 16px 20px; }
+.menu-card.full .icon { flex-shrink: 0; }
+.menu-card.full .info { flex: 1; }
+.badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background: var(--red);
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 10px;
+  padding: 2px 7px;
+  min-width: 20px;
+  text-align: center;
+}
+
+/* ══════════════════════════════════════════════
+   Section Content
+══════════════════════════════════════════════ */
+.section {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.section-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  padding: 0 4px;
+  margin-bottom: 4px;
+}
+
+/* ══════════════════════════════════════════════
+   Cards / List Items
+══════════════════════════════════════════════ */
+.item {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  cursor: pointer;
+  transition: all var(--transition);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  position: relative;
+  overflow: hidden;
+}
+.item:active { transform: scale(0.98); border-color: var(--blue); background: var(--card2); }
+.item-icon {
+  width: 48px; height: 48px;
+  background: var(--card2);
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+}
+.item-info { flex: 1; min-width: 0; }
+.item-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.item-desc {
+  font-size: 13px;
+  color: var(--muted);
+}
+.item-arrow {
+  color: var(--muted2);
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.item-price {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--blue);
+  flex-shrink: 0;
+  text-align: left;
+}
+.item-badge {
+  background: var(--blue-glow);
+  color: var(--blue);
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 6px;
+  padding: 2px 8px;
+  border: 1px solid rgba(42,171,238,0.2);
+}
+.item-badge.green {
+  background: rgba(76,175,80,0.1);
+  color: var(--green);
+  border-color: rgba(76,175,80,0.2);
+}
+.item-badge.orange {
+  background: rgba(255,152,0,0.1);
+  color: var(--orange);
+  border-color: rgba(255,152,0,0.2);
+}
+.item-badge.red {
+  background: rgba(239,83,80,0.1);
+  color: var(--red);
+  border-color: rgba(239,83,80,0.2);
+}
+
+/* ══════════════════════════════════════════════
+   Quantity Picker
+══════════════════════════════════════════════ */
+.qty-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+  padding: 0 16px;
+}
+.qty-btn {
+  background: var(--card);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 700;
+  height: 60px;
+  cursor: pointer;
+  transition: all var(--transition);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.qty-btn:active, .qty-btn.selected {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: white;
+  box-shadow: 0 4px 16px var(--blue-glow);
+  transform: scale(0.96);
+}
+
+/* ══════════════════════════════════════════════
+   Order Summary Card
+══════════════════════════════════════════════ */
+.summary-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin: 0 16px;
+  overflow: hidden;
+}
+.summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+}
+.summary-row:last-child { border-bottom: none; }
+.summary-label { font-size: 14px; color: var(--muted); }
+.summary-val { font-size: 14px; font-weight: 600; color: var(--text); }
+.summary-val.big { font-size: 18px; color: var(--blue); }
+.summary-val.gold { color: var(--gold); }
+
+/* ══════════════════════════════════════════════
+   Payment Methods
+══════════════════════════════════════════════ */
+.pay-btn {
+  margin: 0 16px;
+  padding: 18px 20px;
+  border-radius: var(--radius);
+  border: 2px solid var(--border);
+  background: var(--card);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  transition: all var(--transition);
+  width: calc(100% - 32px);
+}
+.pay-btn:active { transform: scale(0.98); }
+.pay-btn.stars { border-color: rgba(255,215,0,0.3); background: rgba(255,215,0,0.05); }
+.pay-btn.stars:active { border-color: var(--gold); }
+.pay-btn.bank  { border-color: rgba(42,171,238,0.3); background: rgba(42,171,238,0.05); }
+.pay-btn.bank:active  { border-color: var(--blue); }
+.pay-btn-icon {
+  width: 52px; height: 52px;
+  border-radius: 16px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 28px;
+  flex-shrink: 0;
+}
+.pay-btn.stars .pay-btn-icon { background: rgba(255,215,0,0.12); }
+.pay-btn.bank  .pay-btn-icon { background: rgba(42,171,238,0.12); }
+.pay-btn-info { flex: 1; text-align: right; }
+.pay-btn-title { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+.pay-btn-sub   { font-size: 13px; color: var(--muted); }
+.pay-btn-arrow { color: var(--muted2); font-size: 18px; }
+
+/* ══════════════════════════════════════════════
+   Success / Result
+══════════════════════════════════════════════ */
+.result-box {
+  padding: 32px 20px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.result-icon {
+  width: 80px; height: 80px;
+  border-radius: 24px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 42px;
+  animation: popIn 0.4s cubic-bezier(0.175,0.885,0.32,1.275);
+}
+@keyframes popIn {
+  0%   { transform: scale(0.5); opacity: 0; }
+  100% { transform: scale(1);   opacity: 1; }
+}
+.result-icon.success { background: rgba(76,175,80,0.15); }
+.result-icon.waiting { background: rgba(255,152,0,0.15); }
+.result-title { font-size: 22px; font-weight: 800; }
+.result-title.success { color: var(--green); }
+.result-title.waiting { color: var(--orange); }
+.result-sub { font-size: 14px; color: var(--muted); max-width: 280px; }
+
+/* ══════════════════════════════════════════════
+   Cards Display
+══════════════════════════════════════════════ */
+.card-item {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.card-item-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.card-num {
+  background: var(--blue);
+  color: white;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 8px;
+  padding: 3px 10px;
+}
+.card-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.card-field-label { font-size: 13px; color: var(--muted); flex-shrink: 0; }
+.card-field-val {
+  font-family: 'Courier New', monospace;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 12px;
+  flex: 1;
+  text-align: left;
+  direction: ltr;
+  cursor: pointer;
+  transition: all var(--transition);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.card-field-val:active { background: var(--card2); border-color: var(--blue); }
+.copy-hint { font-size: 12px; color: var(--muted2); text-align: center; }
+
+/* ══════════════════════════════════════════════
+   Stats Grid
+══════════════════════════════════════════════ */
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 0 16px;
+}
+.stat-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.stat-icon { font-size: 24px; }
+.stat-val  { font-size: 22px; font-weight: 800; color: var(--text); }
+.stat-label{ font-size: 12px; color: var(--muted); }
+
+/* ══════════════════════════════════════════════
+   Admin Order Item
+══════════════════════════════════════════════ */
+.order-item {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.order-header {
+  background: var(--card2);
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+}
+.order-id { font-size: 13px; font-weight: 700; color: var(--blue); }
+.order-time { font-size: 12px; color: var(--muted); }
+.order-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.order-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+}
+.order-row-label { color: var(--muted); }
+.order-row-val   { font-weight: 600; color: var(--text); }
+.order-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+}
+.action-btn {
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  border: none;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.action-btn:active { transform: scale(0.96); }
+.action-btn.confirm { background: var(--green); color: white; }
+.action-btn.cancel  { background: rgba(239,83,80,0.12); color: var(--red); border: 1px solid rgba(239,83,80,0.3); }
+
+/* ══════════════════════════════════════════════
+   Toast
+══════════════════════════════════════════════ */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(80px);
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  padding: 12px 22px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  z-index: 999;
+  transition: transform 0.3s cubic-bezier(0.175,0.885,0.32,1.275);
+  white-space: nowrap;
+  box-shadow: var(--shadow);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* ══════════════════════════════════════════════
+   Divider / Spacer
+══════════════════════════════════════════════ */
+.divider { height: 1px; background: var(--border); margin: 4px 0; }
+.spacer-sm { height: 8px; }
+.spacer    { height: 16px; }
+
+/* ══════════════════════════════════════════════
+   Empty State
+══════════════════════════════════════════════ */
+.empty {
+  padding: 48px 20px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.empty-icon { font-size: 52px; opacity: 0.5; }
+.empty-text { font-size: 16px; font-weight: 600; color: var(--muted); }
+
+/* ══════════════════════════════════════════════
+   Misc
+══════════════════════════════════════════════ */
+.info-box {
+  background: var(--blue-glow);
+  border: 1px solid rgba(42,171,238,0.2);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin: 0 16px;
+  font-size: 13px;
+  color: var(--blue);
+  line-height: 1.6;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.info-box .info-ico { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+
+.status-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  margin-left: 6px;
+}
+.status-dot.green  { background: var(--green); box-shadow: 0 0 6px var(--green); }
+.status-dot.red    { background: var(--red); }
+.status-dot.orange { background: var(--orange); }
+
+.net-toggle-btn {
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1px solid;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition);
+  background: transparent;
+}
+.net-toggle-btn.active   { border-color: var(--red);   color: var(--red);   }
+.net-toggle-btn.inactive { border-color: var(--green); color: var(--green); }
+.net-toggle-btn:active { opacity: 0.7; transform: scale(0.95); }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════ SCREENS ══════════════════════════════════ -->
+
+<!-- Loading -->
+<div id="screen-loading" class="screen active">
+  <div class="loader-ring"></div>
+  <div class="loader-brand" id="brand-loader">جاري التحميل...</div>
+</div>
+
+<!-- Home / Main Menu -->
+<div id="screen-home" class="screen">
+  <div class="hero">
+    <div class="hero-icon">📱</div>
+    <div class="hero-title" id="brand-title">كروت الإنترنت</div>
+    <div class="hero-sub">أسرع وأسهل طريقة لشراء الكروت</div>
+    <div class="hero-user">👤 <b id="user-name">مستخدم</b></div>
+  </div>
+  <div class="menu-grid">
+    <div class="menu-card" onclick="goToBuy()">
+      <div class="icon blue">🛒</div>
+      <div class="label">شراء كروت</div>
+      <div class="desc">اختر وادفع فوراً</div>
+    </div>
+    <div class="menu-card" onclick="goToMyOrders()">
+      <div class="icon green">📋</div>
+      <div class="label">طلباتي</div>
+      <div class="desc">سجل مشترياتك</div>
+    </div>
+    <div class="menu-card full" onclick="goToSupport()">
+      <div class="icon gold">💬</div>
+      <div class="info">
+        <div class="label">تواصل معنا</div>
+        <div class="desc">دعم فوري على مدار الساعة</div>
+      </div>
+    </div>
+  </div>
+  <div class="spacer"></div>
+  <!-- Admin Button (hidden by default) -->
+  <div id="admin-menu-btn" style="display:none; padding: 0 16px;">
+    <div class="menu-card full" onclick="goToAdmin()" style="border-color: rgba(239,83,80,0.3); background: rgba(239,83,80,0.05);">
+      <div class="icon red">⚙️</div>
+      <div class="info">
+        <div class="label">لوحة التحكم</div>
+        <div class="desc">إدارة الكروت والطلبات</div>
+      </div>
+      <div id="pending-badge" class="badge" style="display:none;">0</div>
+    </div>
+  </div>
+</div>
+
+<!-- Networks -->
+<div id="screen-networks" class="screen">
+  <div class="header">
+    <div class="header-title">اختار الشبكة<span class="header-sub">اضغط على الشبكة اللي بدك</span></div>
+  </div>
+  <div class="section" id="networks-list">
+    <div class="empty"><div class="loader-ring"></div></div>
+  </div>
+</div>
+
+<!-- Packages -->
+<div id="screen-packages" class="screen">
+  <div class="header">
+    <button class="back-btn" onclick="goBack()">➜</button>
+    <div class="header-title">اختار الباقة<span class="header-sub" id="pkg-net-name">—</span></div>
+  </div>
+  <div class="section" id="packages-list">
+    <div class="empty"><div class="loader-ring"></div></div>
+  </div>
+</div>
+
+<!-- Quantity -->
+<div id="screen-qty" class="screen">
+  <div class="header">
+    <button class="back-btn" onclick="goBack()">➜</button>
+    <div class="header-title">اختار الكمية</div>
+  </div>
+  <div class="spacer"></div>
+  <div class="summary-card">
+    <div class="summary-row">
+      <span class="summary-label">🌐 الشبكة</span>
+      <span class="summary-val" id="qty-net-name">—</span>
+    </div>
+    <div class="summary-row">
+      <span class="summary-label">📦 الباقة</span>
+      <span class="summary-val" id="qty-pkg-name">—</span>
+    </div>
+    <div class="summary-row">
+      <span class="summary-label">💰 سعر الوحدة</span>
+      <span class="summary-val" id="qty-unit-price">—</span>
+    </div>
+    <div class="summary-row">
+      <span class="summary-label">📊 المتوفر</span>
+      <span class="summary-val" id="qty-available">—</span>
+    </div>
+  </div>
+  <div class="spacer"></div>
+  <div class="section-label" style="padding: 0 20px;">عدد الكروت:</div>
+  <div class="spacer-sm"></div>
+  <div class="qty-grid" id="qty-grid"></div>
+</div>
+
+<!-- Payment Method -->
+<div id="screen-payment" class="screen">
+  <div class="header">
+    <button class="back-btn" onclick="goBack()">➜</button>
+    <div class="header-title">طريقة الدفع</div>
+  </div>
+  <div class="spacer"></div>
+  <div class="summary-card">
+    <div class="summary-row">
+      <span class="summary-label">🌐 الشبكة</span>
+      <span class="summary-val" id="pay-net-name">—</span>
+    </div>
+    <div class="summary-row">
+      <span class="summary-label">📦 الباقة</span>
+      <span class="summary-val" id="pay-pkg-name">—</span>
+    </div>
+    <div class="summary-row">
+      <span class="summary-label">🔢 الكمية</span>
+      <span class="summary-val" id="pay-qty">—</span>
+    </div>
+    <div class="summary-row">
+      <span class="summary-label">💰 الإجمالي</span>
+      <span class="summary-val big" id="pay-total">—</span>
+    </div>
+  </div>
+  <div class="spacer"></div>
+  <div class="section-label" style="padding: 0 20px;">اختار طريقة الدفع:</div>
+  <div class="spacer-sm"></div>
+  <div style="display:flex;flex-direction:column;gap:10px;">
+    <button class="pay-btn stars" onclick="payWithStars()">
+      <div class="pay-btn-icon">⭐</div>
+      <div class="pay-btn-info">
+        <div class="pay-btn-title">نجوم تيليجرام</div>
+        <div class="pay-btn-sub" id="pay-stars-amount">تسليم فوري بعد الدفع</div>
+      </div>
+      <div class="pay-btn-arrow">◀</div>
+    </button>
+    <button class="pay-btn bank" onclick="payWithBank()">
+      <div class="pay-btn-icon">🏦</div>
+      <div class="pay-btn-info">
+        <div class="pay-btn-title">تحويل بنكي</div>
+        <div class="pay-btn-sub">يتأكد من المشرف</div>
+      </div>
+      <div class="pay-btn-arrow">◀</div>
+    </button>
+  </div>
+</div>
+
+<!-- Order Success (Stars) -->
+<div id="screen-success" class="screen">
+  <div class="spacer"></div>
+  <div class="result-box">
+    <div class="result-icon success">🎊</div>
+    <div class="result-title success">وصلت كروتك!</div>
+    <div class="result-sub">تم الدفع والتسليم بنجاح 🎉</div>
+  </div>
+  <div class="section" id="cards-list"></div>
+  <div class="info-box">
+    <span class="info-ico">💡</span>
+    اضغط على المستخدم أو الباسورد لنسخه تلقائياً
+  </div>
+  <div class="spacer"></div>
+  <div style="padding: 0 16px;">
+    <button class="pay-btn bank" onclick="showScreen('home')" style="width:100%;">
+      <div class="pay-btn-icon">🏠</div>
+      <div class="pay-btn-info"><div class="pay-btn-title">الرئيسية</div></div>
+    </button>
+  </div>
+</div>
+
+<!-- Bank Order Waiting -->
+<div id="screen-bank-wait" class="screen">
+  <div class="spacer"></div>
+  <div class="result-box">
+    <div class="result-icon waiting">⏳</div>
+    <div class="result-title waiting">جاري المراجعة</div>
+    <div class="result-sub">تم تسجيل طلبك! بعد تأكيد التحويل رح تصلك الكروت فوراً</div>
+  </div>
+  <div class="summary-card">
+    <div class="summary-row">
+      <span class="summary-label">🆔 رقم الطلب</span>
+      <span class="summary-val gold" id="bank-order-id">—</span>
+    </div>
+    <div class="summary-row">
+      <span class="summary-label">🌐 الشبكة</span>
+      <span class="summary-val" id="bank-net-name">—</span>
+    </div>
+    <div class="summary-row">
+      <span class="summary-label">📦 الباقة</span>
+      <span class="summary-val" id="bank-pkg-name">—</span>
+    </div>
+    <div class="summary-row">
+      <span class="summary-label">💰 المبلغ</span>
+      <span class="summary-val big" id="bank-total">—</span>
+    </div>
+  </div>
+  <div class="spacer"></div>
+  <div style="padding: 0 16px; display:flex; flex-direction:column; gap:10px;">
+    <button class="pay-btn stars" id="bank-support-btn" onclick="openSupport()">
+      <div class="pay-btn-icon">💬</div>
+      <div class="pay-btn-info">
+        <div class="pay-btn-title">تواصل مع المشرف</div>
+        <div class="pay-btn-sub">أرسله رقم طلبك</div>
+      </div>
+    </button>
+    <button class="pay-btn bank" onclick="showScreen('home')">
+      <div class="pay-btn-icon">🏠</div>
+      <div class="pay-btn-info"><div class="pay-btn-title">الرئيسية</div></div>
+    </button>
+  </div>
+</div>
+
+<!-- My Orders -->
+<div id="screen-my-orders" class="screen">
+  <div class="header">
+    <button class="back-btn" onclick="goBack()">➜</button>
+    <div class="header-title">طلباتي</div>
+  </div>
+  <div class="section" id="my-orders-list">
+    <div class="empty"><div class="loader-ring"></div></div>
+  </div>
+</div>
+
+<!-- ════════ Admin Screens ════════ -->
+
+<!-- Admin Home -->
+<div id="screen-admin" class="screen">
+  <div class="header">
+    <button class="back-btn" onclick="goBack()">➜</button>
+    <div class="header-title">لوحة التحكم<span class="header-sub">إدارة النظام</span></div>
+  </div>
+  <div class="spacer-sm"></div>
+  <div class="stats-grid" id="admin-stats-mini"></div>
+  <div class="spacer"></div>
+  <div class="section">
+    <div class="section-label">الأقسام</div>
+    <div class="item" onclick="goToAdminOrders()">
+      <div class="item-icon">🏦</div>
+      <div class="item-info">
+        <div class="item-name">الطلبات البنكية</div>
+        <div class="item-desc">راجع وأكّد الطلبات المعلقة</div>
+      </div>
+      <span id="admin-pending-count" class="item-badge" style="display:none;">0</span>
+      <span class="item-arrow">◀</span>
+    </div>
+    <div class="item" onclick="goToAdminNetworks()">
+      <div class="item-icon">📡</div>
+      <div class="item-info">
+        <div class="item-name">إدارة الشبكات</div>
+        <div class="item-desc">أضف أو عدّل الشبكات</div>
+      </div>
+      <span class="item-arrow">◀</span>
+    </div>
+    <div class="item" onclick="goToAdminPackages()">
+      <div class="item-icon">📦</div>
+      <div class="item-info">
+        <div class="item-name">إدارة الباقات</div>
+        <div class="item-desc">أضف أو عدّل الباقات والأسعار</div>
+      </div>
+      <span class="item-arrow">◀</span>
+    </div>
+    <div class="item" onclick="goToAdminInventory()">
+      <div class="item-icon">🃏</div>
+      <div class="item-info">
+        <div class="item-name">المخزون</div>
+        <div class="item-desc">اعرض المخزون الحالي لكل باقة</div>
+      </div>
+      <span class="item-arrow">◀</span>
+    </div>
+    <div class="item" onclick="goToAdminStats()">
+      <div class="item-icon">📊</div>
+      <div class="item-info">
+        <div class="item-name">الإحصائيات</div>
+        <div class="item-desc">المبيعات والأرباح التفصيلية</div>
+      </div>
+      <span class="item-arrow">◀</span>
+    </div>
+  </div>
+</div>
+
+<!-- Admin Orders -->
+<div id="screen-admin-orders" class="screen">
+  <div class="header">
+    <button class="back-btn" onclick="goBack()">➜</button>
+    <div class="header-title">الطلبات البنكية<span class="header-sub" id="orders-count-label">جاري التحميل...</span></div>
+  </div>
+  <div class="section" id="admin-orders-list">
+    <div class="empty"><div class="loader-ring"></div></div>
+  </div>
+</div>
+
+<!-- Admin Stats -->
+<div id="screen-admin-stats" class="screen">
+  <div class="header">
+    <button class="back-btn" onclick="goBack()">➜</button>
+    <div class="header-title">الإحصائيات</div>
+  </div>
+  <div class="spacer-sm"></div>
+  <div class="stats-grid" id="admin-stats-full"></div>
+</div>
+
+<!-- Admin Networks -->
+<div id="screen-admin-networks" class="screen">
+  <div class="header">
+    <button class="back-btn" onclick="goBack()">➜</button>
+    <div class="header-title">إدارة الشبكات</div>
+  </div>
+  <div class="section" id="admin-networks-list">
+    <div class="empty"><div class="loader-ring"></div></div>
+  </div>
+</div>
+
+<!-- Admin Packages -->
+<div id="screen-admin-packages" class="screen">
+  <div class="header">
+    <button class="back-btn" onclick="goBack()">➜</button>
+    <div class="header-title">إدارة الباقات</div>
+  </div>
+  <div class="section" id="admin-packages-list">
+    <div class="empty"><div class="loader-ring"></div></div>
+  </div>
+</div>
+
+<!-- Admin Inventory -->
+<div id="screen-admin-inventory" class="screen">
+  <div class="header">
+    <button class="back-btn" onclick="goBack()">➜</button>
+    <div class="header-title">المخزون الحالي</div>
+  </div>
+  <div class="section" id="admin-inventory-list">
+    <div class="empty"><div class="loader-ring"></div></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     JavaScript
+══════════════════════════════════════════════════════════════ -->
+<script>
+// ════════════════════════════════════════════
+// ⚙️ CONFIG — عدّل هاد حسب سيرفرك
+// ════════════════════════════════════════════
+const API_URL = "https://YOUR_SERVER_DOMAIN:8000"; // ← غيّر هاد!
+
+// ════════════════════════════════════════════
+// Telegram WebApp Init
+// ════════════════════════════════════════════
+const tg        = window.Telegram.WebApp;
+tg.expand();
+tg.setHeaderColor("#17212b");
+tg.setBackgroundColor("#17212b");
+
+const initData  = tg.initData || "";
+const tgUser    = tg.initDataUnsafe?.user || {};
+
+// ════════════════════════════════════════════
+// State
+// ════════════════════════════════════════════
+let state = {
+  meData:      null,
+  selectedNet: null,
+  selectedPkg: null,
+  selectedQty: null,
+  screenStack: ["home"],
+  currency:    "₪",
+  supportUrl:  "",
+};
+
+// ════════════════════════════════════════════
+// API Helper
+// ════════════════════════════════════════════
+async function api(method, path, body = null) {
+  const headers = {
+    "Content-Type":  "application/json",
+    "x-init-data":   initData,
+  };
+  const opts = { method, headers };
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch(API_URL + path, opts);
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.detail || "خطأ في الطلب");
+  return json;
+}
+
+// ════════════════════════════════════════════
+// Screen Navigation
+// ════════════════════════════════════════════
+function showScreen(id, pushStack = true) {
+  const screens = document.querySelectorAll(".screen");
+  const current = [...screens].find(s => s.classList.contains("active"));
+
+  if (current) {
+    current.classList.add("exit");
+    setTimeout(() => { current.classList.remove("active", "exit"); }, 220);
+  }
+
+  if (pushStack && id !== state.screenStack[state.screenStack.length - 1]) {
+    state.screenStack.push(id);
+  }
+
+  const next = document.getElementById("screen-" + id);
+  setTimeout(() => {
+    if (next) {
+      next.style.transform = "translateX(30px)";
+      next.classList.add("active");
+      next.scrollTop = 0;
+      setTimeout(() => { next.style.transform = ""; }, 10);
+    }
+  }, 100);
+
+  // Telegram Back Button
+  tg.BackButton[state.screenStack.length > 1 ? "show" : "hide"]();
+}
+
+function goBack() {
+  if (state.screenStack.length <= 1) return;
+  state.screenStack.pop();
+  const prev = state.screenStack[state.screenStack.length - 1];
+  showScreen(prev, false);
+  tg.HapticFeedback.impactOccurred("light");
+}
+
+tg.BackButton.onClick(goBack);
+
+// ════════════════════════════════════════════
+// Toast
+// ════════════════════════════════════════════
+let toastTimer;
+function showToast(msg, icon = "✅") {
+  const t = document.getElementById("toast");
+  t.innerHTML = `${icon} ${msg}`;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2800);
+}
+
+// ════════════════════════════════════════════
+// Copy to Clipboard
+// ════════════════════════════════════════════
+function copyText(text) {
+  try {
+    navigator.clipboard.writeText(text);
+    tg.HapticFeedback.notificationOccurred("success");
+    showToast("تم النسخ!", "📋");
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    document.body.removeChild(ta);
+    showToast("تم النسخ!", "📋");
+  }
+}
+
+// ════════════════════════════════════════════
+// Init — Load User Data
+// ════════════════════════════════════════════
+async function init() {
+  try {
+    const me = await api("GET", "/api/me");
+    state.meData    = me;
+    state.currency  = me.currency || "₪";
+    state.supportUrl= me.support_url || "";
+
+    document.getElementById("brand-title").textContent   = me.brand_name || "كروت الإنترنت";
+    document.getElementById("brand-loader").textContent  = me.brand_name || "كروت الإنترنت";
+    document.getElementById("user-name").textContent     =
+      me.first_name || me.username || "مستخدم";
+
+    if (me.is_admin) {
+      document.getElementById("admin-menu-btn").style.display = "block";
+      loadPendingCount();
+    }
+
+    showScreen("home");
+    tg.HapticFeedback.impactOccurred("light");
+  } catch (err) {
+    document.getElementById("brand-loader").textContent = "خطأ في الاتصال 😓";
+    console.error(err);
+  }
+}
+
+async function loadPendingCount() {
+  try {
+    const orders = await api("GET", "/api/admin/orders/pending");
+    const cnt = orders.length;
+    const badge = document.getElementById("pending-badge");
+    const adminCnt = document.getElementById("admin-pending-count");
+    if (cnt > 0) {
+      badge.textContent = cnt;
+      badge.style.display = "block";
+      adminCnt.textContent = cnt;
+      adminCnt.style.display = "block";
+    }
+  } catch {}
+}
+
+// ════════════════════════════════════════════
+// Navigation Functions
+// ════════════════════════════════════════════
+async function goToBuy() {
+  showScreen("networks");
+  tg.HapticFeedback.impactOccurred("medium");
+  const list = document.getElementById("networks-list");
+  list.innerHTML = `<div class="empty"><div class="loader-ring"></div></div>`;
+  try {
+    const nets = await api("GET", "/api/networks");
+    if (!nets.length) {
+      list.innerHTML = `<div class="empty"><div class="empty-icon">📡</div><div class="empty-text">ما في شبكات متاحة هلق</div></div>`;
+      return;
+    }
+    list.innerHTML = '<div class="section-label">اختار الشبكة</div>';
+    nets.forEach(net => {
+      const el = document.createElement("div");
+      el.className = "item";
+      el.innerHTML = `
+        <div class="item-icon">${net.name.includes("مقداد") ? "📶" : "🌐"}</div>
+        <div class="item-info">
+          <div class="item-name">${net.name}</div>
+          <div class="item-desc">اضغط لعرض الباقات المتاحة</div>
+        </div>
+        <span class="item-arrow">◀</span>
+      `;
+      el.onclick = () => selectNetwork(net);
+      list.appendChild(el);
+    });
+  } catch (err) {
+    list.innerHTML = `<div class="empty"><div class="empty-icon">❌</div><div class="empty-text">${err.message}</div></div>`;
+  }
+}
+
+async function selectNetwork(net) {
+  state.selectedNet = net;
+  showScreen("packages");
+  tg.HapticFeedback.impactOccurred("light");
+  document.getElementById("pkg-net-name").textContent = net.name;
+  const list = document.getElementById("packages-list");
+  list.innerHTML = `<div class="empty"><div class="loader-ring"></div></div>`;
+  try {
+    const pkgs = await api("GET", `/api/packages/${net.id}`);
+    if (!pkgs.length) {
+      list.innerHTML = `<div class="empty"><div class="empty-icon">📦</div><div class="empty-text">ما في باقات متاحة هلق</div></div>`;
+      return;
+    }
+    list.innerHTML = `<div class="section-label">اختار الباقة</div>`;
+    pkgs.forEach(pkg => {
+      const el = document.createElement("div");
+      el.className = "item";
+      const avail = pkg.available_count || 0;
+      const availBadge = avail > 5 ? `<span class="item-badge green">متوفر</span>` :
+                         avail > 0 ? `<span class="item-badge orange">${avail} متبقي</span>` :
+                                     `<span class="item-badge red">نفد</span>`;
+      el.innerHTML = `
+        <div class="item-icon">📦</div>
+        <div class="item-info">
+          <div class="item-name">${pkg.name}</div>
+          <div class="item-desc">متوفر: ${avail} كرت</div>
+        </div>
+        ${availBadge}
+        <div class="item-price">⭐${pkg.price}</div>
+      `;
+      if (avail > 0) {
+        el.onclick = () => selectPackage(pkg);
+      } else {
+        el.style.opacity = "0.5";
+        el.style.cursor = "not-allowed";
+      }
+      list.appendChild(el);
+    });
+  } catch (err) {
+    list.innerHTML = `<div class="empty"><div class="empty-icon">❌</div><div class="empty-text">${err.message}</div></div>`;
+  }
+}
+
+function selectPackage(pkg) {
+  state.selectedPkg = pkg;
+  showScreen("qty");
+  tg.HapticFeedback.impactOccurred("light");
+
+  document.getElementById("qty-net-name").textContent   = state.selectedNet?.name || "—";
+  document.getElementById("qty-pkg-name").textContent   = pkg.name;
+  document.getElementById("qty-unit-price").textContent = `⭐${pkg.price}`;
+  document.getElementById("qty-available").textContent  = `${pkg.available_count} كرت`;
+
+  const grid = document.getElementById("qty-grid");
+  grid.innerHTML = "";
+  const max = Math.min(pkg.available_count, 5);
+  for (let i = 1; i <= max; i++) {
+    const btn = document.createElement("div");
+    btn.className = "qty-btn";
+    btn.textContent = i;
+    btn.onclick = () => selectQty(i, btn);
+    grid.appendChild(btn);
+  }
+}
+
+function selectQty(qty, btnEl) {
+  state.selectedQty = qty;
+  document.querySelectorAll(".qty-btn").forEach(b => b.classList.remove("selected"));
+  btnEl.classList.add("selected");
+  tg.HapticFeedback.selectionChanged();
+
+  setTimeout(() => {
+    const pkg = state.selectedPkg;
+    const net = state.selectedNet;
+    const total = qty * pkg.price;
+
+    document.getElementById("pay-net-name").textContent  = net.name;
+    document.getElementById("pay-pkg-name").textContent  = pkg.name;
+    document.getElementById("pay-qty").textContent       = `${qty} كرت`;
+    document.getElementById("pay-total").textContent     = `⭐${total}`;
+    document.getElementById("pay-stars-amount").textContent = `⭐${total} نجمة — تسليم فوري`;
+
+    showScreen("payment");
+  }, 160);
+}
+
+async function payWithStars() {
+  tg.HapticFeedback.impactOccurred("medium");
+  const pkg = state.selectedPkg;
+  const net = state.selectedNet;
+  const qty = state.selectedQty;
+
+  try {
+    const res = await api("POST", "/api/order/stars/invoice", {
+      network_id: net.id,
+      package_id: pkg.id,
+      quantity:   qty,
+    });
+
+    tg.openInvoice(res.invoice_link, (status) => {
+      if (status === "paid") {
+        tg.HapticFeedback.notificationOccurred("success");
+        // Show success — Note: actual card delivery comes via bot message
+        // But we show a nice success screen
+        showToast("تم الدفع! كروتك جاية على البوت 📨");
+        showScreen("home");
+        state.screenStack = ["home"];
+      } else if (status === "cancelled") {
+        showToast("تم الإلغاء", "❌");
+      }
+    });
+  } catch (err) {
+    tg.HapticFeedback.notificationOccurred("error");
+    showToast(err.message, "❌");
+  }
+}
+
+async function payWithBank() {
+  tg.HapticFeedback.impactOccurred("medium");
+  const pkg = state.selectedPkg;
+  const net = state.selectedNet;
+  const qty = state.selectedQty;
+
+  try {
+    const res = await api("POST", "/api/order/bank", {
+      network_id: net.id,
+      package_id: pkg.id,
+      quantity:   qty,
+    });
+
+    document.getElementById("bank-order-id").textContent = `#${res.order_id}`;
+    document.getElementById("bank-net-name").textContent  = res.network_name;
+    document.getElementById("bank-pkg-name").textContent  = res.package_name;
+    document.getElementById("bank-total").textContent     = `${res.total_price} ${state.currency}`;
+
+    tg.HapticFeedback.notificationOccurred("success");
+    showScreen("bank-wait");
+    state.screenStack = ["home", "bank-wait"];
+  } catch (err) {
+    tg.HapticFeedback.notificationOccurred("error");
+    showToast(err.message, "❌");
+  }
+}
+
+function openSupport() {
+  if (state.supportUrl) {
+    tg.openLink(state.supportUrl);
+  } else {
+    showToast("رابط الدعم غير متوفر", "❌");
+  }
+}
+
+function goToSupport() {
+  if (state.supportUrl) {
+    tg.openLink(state.supportUrl);
+  } else {
+    showToast("رابط الدعم غير متوفر", "❌");
+  }
+}
+
+async function goToMyOrders() {
+  showScreen("my-orders");
+  const list = document.getElementById("my-orders-list");
+  list.innerHTML = `<div class="empty"><div class="loader-ring"></div></div>`;
+
+  try {
+    const orders = await api("GET", "/api/orders");
+    if (!orders.length) {
+      list.innerHTML = `<div class="empty"><div class="empty-icon">📭</div><div class="empty-text">ما عندك طلبات بعد</div></div>`;
+      return;
+    }
+
+    const statusMap = {
+      completed:             { label: "مكتمل ✅", color: "green" },
+      pending_bank_transfer: { label: "بانتظار التأكيد ⏳", color: "orange" },
+      cancelled:             { label: "ملغي ❌", color: "red" },
+    };
+
+    list.innerHTML = `<div class="section-label">آخر ${orders.length} طلب</div>`;
+    orders.forEach(o => {
+      const s = statusMap[o.status] || { label: o.status, color: "" };
+      const method = o.payment_method === "stars" ? "⭐ نجوم" : "🏦 بنكي";
+      const el = document.createElement("div");
+      el.className = "order-item";
+      el.innerHTML = `
+        <div class="order-header">
+          <span class="order-id">طلب #${o.id}</span>
+          <span class="item-badge ${s.color}">${s.label}</span>
+        </div>
+        <div class="order-body">
+          <div class="order-row">
+            <span class="order-row-label">🌐 الشبكة</span>
+            <span class="order-row-val">${o.network_name}</span>
+          </div>
+          <div class="order-row">
+            <span class="order-row-label">📦 الباقة</span>
+            <span class="order-row-val">${o.package_name}</span>
+          </div>
+          <div class="order-row">
+            <span class="order-row-label">🔢 الكمية</span>
+            <span class="order-row-val">${o.quantity} كرت</span>
+          </div>
+          <div class="order-row">
+            <span class="order-row-label">💰 المبلغ</span>
+            <span class="order-row-val">${o.total_price} ${state.currency}</span>
+          </div>
+          <div class="order-row">
+            <span class="order-row-label">💳 الدفع</span>
+            <span class="order-row-val">${method}</span>
+          </div>
+        </div>
+      `;
+      list.appendChild(el);
+    });
+  } catch (err) {
+    list.innerHTML = `<div class="empty"><div class="empty-icon">❌</div><div class="empty-text">${err.message}</div></div>`;
+  }
+}
+
+// ════════════════════════════════════════════
+// Admin Navigation
+// ════════════════════════════════════════════
+async function goToAdmin() {
+  showScreen("admin");
+  tg.HapticFeedback.impactOccurred("medium");
+  try {
+    const stats = await api("GET", "/api/admin/stats");
+    renderAdminStats(stats, "admin-stats-mini", true);
+    const cnt = stats.pending_bank_orders || 0;
+    if (cnt > 0) {
+      document.getElementById("admin-pending-count").textContent = cnt;
+      document.getElementById("admin-pending-count").style.display = "block";
+    }
+  } catch {}
+}
+
+function renderAdminStats(s, containerId, mini = false) {
+  const container = document.getElementById(containerId);
+  const items = [
+    { icon: "🟢", val: s.available_cards,  label: "كروت متاحة" },
+    { icon: "✅", val: s.completed_orders, label: "طلبات مكتملة" },
+    { icon: "⏳", val: s.pending_bank_orders || 0, label: "طلبات معلقة" },
+    { icon: "💰", val: s.sales_total || 0, label: "إجمالي المبيعات" },
+  ];
+  if (!mini) {
+    items.push(
+      { icon: "📡", val: s.active_networks,  label: "شبكات نشطة" },
+      { icon: "📦", val: s.active_packages,  label: "باقات نشطة" },
+      { icon: "🔴", val: s.sold_cards,       label: "كروت مباعة" },
+    );
+  }
+  container.innerHTML = items.map(i => `
+    <div class="stat-card">
+      <div class="stat-icon">${i.icon}</div>
+      <div class="stat-val">${i.val}</div>
+      <div class="stat-label">${i.label}</div>
+    </div>
+  `).join("");
+}
+
+async function goToAdminOrders() {
+  showScreen("admin-orders");
+  const list = document.getElementById("admin-orders-list");
+  list.innerHTML = `<div class="empty"><div class="loader-ring"></div></div>`;
+  try {
+    const orders = await api("GET", "/api/admin/orders/pending");
+    document.getElementById("orders-count-label").textContent =
+      orders.length ? `${orders.length} طلب معلق` : "ما في طلبات";
+
+    if (!orders.length) {
+      list.innerHTML = `<div class="empty"><div class="empty-icon">🎉</div><div class="empty-text">ما في طلبات معلقة!</div></div>`;
+      return;
+    }
+    list.innerHTML = "";
+    orders.forEach(o => {
+      const el = document.createElement("div");
+      el.className = "order-item";
+      const time = o.created_at ? o.created_at.substring(0, 16).replace("T", " — ") : "—";
+      el.innerHTML = `
+        <div class="order-header">
+          <span class="order-id">طلب #${o.id}</span>
+          <span class="order-time">${time}</span>
+        </div>
+        <div class="order-body">
+          <div class="order-row">
+            <span class="order-row-label">👤 المشتري</span>
+            <span class="order-row-val">${o.buyer_display}</span>
+          </div>
+          <div class="order-row">
+            <span class="order-row-label">🌐 الشبكة</span>
+            <span class="order-row-val">${o.network_name}</span>
+          </div>
+          <div class="order-row">
+            <span class="order-row-label">📦 الباقة</span>
+            <span class="order-row-val">${o.package_name}</span>
+          </div>
+          <div class="order-row">
+            <span class="order-row-label">🔢 الكمية</span>
+            <span class="order-row-val">${o.quantity} كرت</span>
+          </div>
+          <div class="order-row">
+            <span class="order-row-label">💰 المبلغ</span>
+            <span class="order-row-val">${o.price} ${state.currency}</span>
+          </div>
+        </div>
+        <div class="order-actions">
+          <button class="action-btn confirm" onclick="confirmOrder(${o.id}, this)">✅ تأكيد وتسليم</button>
+          <button class="action-btn cancel"  onclick="cancelOrder(${o.id}, this)">❌ إلغاء</button>
+        </div>
+      `;
+      list.appendChild(el);
+    });
+  } catch (err) {
+    list.innerHTML = `<div class="empty"><div class="empty-icon">❌</div><div class="empty-text">${err.message}</div></div>`;
+  }
+}
+
+async function confirmOrder(orderId, btn) {
+  tg.HapticFeedback.impactOccurred("medium");
+  btn.disabled = true;
+  btn.textContent = "...";
+  try {
+    await api("POST", `/api/admin/orders/${orderId}/confirm`);
+    tg.HapticFeedback.notificationOccurred("success");
+    showToast(`تم تأكيد الطلب #${orderId} ✅`);
+    btn.closest(".order-item").remove();
+  } catch (err) {
+    btn.disabled = false;
+    btn.textContent = "✅ تأكيد";
+    tg.HapticFeedback.notificationOccurred("error");
+    showToast(err.message, "❌");
+  }
+}
+
+async function cancelOrder(orderId, btn) {
+  tg.HapticFeedback.impactOccurred("heavy");
+  btn.disabled = true;
+  btn.textContent = "...";
+  try {
+    await api("POST", `/api/admin/orders/${orderId}/cancel`);
+    showToast(`تم إلغاء الطلب #${orderId}`);
+    btn.closest(".order-item").remove();
+  } catch (err) {
+    btn.disabled = false;
+    btn.textContent = "❌ إلغاء";
+    showToast(err.message, "❌");
+  }
+}
+
+async function goToAdminStats() {
+  showScreen("admin-stats");
+  document.getElementById("admin-stats-full").innerHTML =
+    `<div class="stat-card"><div class="loader-ring"></div></div>`;
+  try {
+    const stats = await api("GET", "/api/admin/stats");
+    renderAdminStats(stats, "admin-stats-full", false);
+  } catch (err) {
+    showToast(err.message, "❌");
+  }
+}
+
+async function goToAdminNetworks() {
+  showScreen("admin-networks");
+  const list = document.getElementById("admin-networks-list");
+  list.innerHTML = `<div class="empty"><div class="loader-ring"></div></div>`;
+  try {
+    const nets = await api("GET", "/api/admin/networks");
+    list.innerHTML = "";
+    nets.forEach(n => {
+      const el = document.createElement("div");
+      el.className = "item";
+      const active = !!n.is_active;
+      el.innerHTML = `
+        <div class="item-icon">${active ? "✅" : "🔴"}</div>
+        <div class="item-info">
+          <div class="item-name">${n.name}</div>
+          <div class="item-desc"><code>${n.identifier}</code> · ${active ? "مفعّلة" : "معطّلة"}</div>
+        </div>
+        <button class="net-toggle-btn ${active ? "active" : "inactive"}" onclick="toggleNet(${n.id}, this, event)">
+          ${active ? "تعطيل" : "تفعيل"}
+        </button>
+      `;
+      list.appendChild(el);
+    });
+    if (!nets.length) {
+      list.innerHTML = `<div class="empty"><div class="empty-icon">📡</div><div class="empty-text">ما في شبكات بعد</div></div>`;
+    }
+  } catch (err) {
+    showToast(err.message, "❌");
+  }
+}
+
+async function toggleNet(netId, btn, ev) {
+  ev.stopPropagation();
+  tg.HapticFeedback.impactOccurred("light");
+  try {
+    await api("PUT", `/api/admin/networks/${netId}/toggle`);
+    const isActive = btn.classList.contains("active");
+    btn.classList.toggle("active");
+    btn.classList.toggle("inactive");
+    btn.textContent = isActive ? "تفعيل" : "تعطيل";
+    const icon = btn.closest(".item").querySelector(".item-icon");
+    icon.textContent = isActive ? "🔴" : "✅";
+    const desc = btn.closest(".item").querySelector(".item-desc");
+    desc.innerHTML = desc.innerHTML.replace(
+      isActive ? "مفعّلة" : "معطّلة",
+      isActive ? "معطّلة" : "مفعّلة"
+    );
+    showToast(isActive ? "تم التعطيل" : "تم التفعيل");
+  } catch (err) {
+    showToast(err.message, "❌");
+  }
+}
+
+async function goToAdminPackages() {
+  showScreen("admin-packages");
+  const list = document.getElementById("admin-packages-list");
+  list.innerHTML = `<div class="empty"><div class="loader-ring"></div></div>`;
+  try {
+    const pkgs = await api("GET", "/api/admin/packages");
+    list.innerHTML = "";
+    pkgs.forEach(p => {
+      const el = document.createElement("div");
+      el.className = "item";
+      const active = !!p.is_active;
+      el.innerHTML = `
+        <div class="item-icon">${active ? "📦" : "🔴"}</div>
+        <div class="item-info">
+          <div class="item-name">${p.name}</div>
+          <div class="item-desc">⭐${p.price} · ${active ? "مفعّلة" : "معطّلة"}</div>
+        </div>
+        <button class="net-toggle-btn ${active ? "active" : "inactive"}" onclick="togglePkg(${p.id}, this, event)">
+          ${active ? "تعطيل" : "تفعيل"}
+        </button>
+      `;
+      list.appendChild(el);
+    });
+    if (!pkgs.length) {
+      list.innerHTML = `<div class="empty"><div class="empty-icon">📦</div><div class="empty-text">ما في باقات بعد</div></div>`;
+    }
+  } catch (err) {
+    showToast(err.message, "❌");
+  }
+}
+
+async function togglePkg(pkgId, btn, ev) {
+  ev.stopPropagation();
+  tg.HapticFeedback.impactOccurred("light");
+  try {
+    await api("PUT", `/api/admin/packages/${pkgId}/toggle`);
+    const isActive = btn.classList.contains("active");
+    btn.classList.toggle("active");
+    btn.classList.toggle("inactive");
+    btn.textContent = isActive ? "تفعيل" : "تعطيل";
+    const icon = btn.closest(".item").querySelector(".item-icon");
+    icon.textContent = isActive ? "🔴" : "📦";
+    showToast(isActive ? "تم التعطيل" : "تم التفعيل");
+  } catch (err) {
+    showToast(err.message, "❌");
+  }
+}
+
+async function goToAdminInventory() {
+  showScreen("admin-inventory");
+  const list = document.getElementById("admin-inventory-list");
+  list.innerHTML = `<div class="empty"><div class="loader-ring"></div></div>`;
+  try {
+    const inv = await api("GET", "/api/admin/inventory");
+    if (!inv.length) {
+      list.innerHTML = `<div class="empty"><div class="empty-icon">📦</div><div class="empty-text">المخزون فاضي!</div></div>`;
+      return;
+    }
+    list.innerHTML = `<div class="section-label">المخزون الحالي</div>`;
+    inv.forEach(row => {
+      const pct = row.total ? Math.round((row.available / row.total) * 100) : 0;
+      const color = pct > 50 ? "green" : pct > 20 ? "orange" : "red";
+      const el = document.createElement("div");
+      el.className = "item";
+      el.innerHTML = `
+        <div class="item-icon">🃏</div>
+        <div class="item-info">
+          <div class="item-name">${row.net_name} — ${row.pkg_name}</div>
+          <div class="item-desc">متاح: ${row.available} | مباع: ${row.sold} | المجموع: ${row.total}</div>
+        </div>
+        <span class="item-badge ${color}">${pct}%</span>
+      `;
+      list.appendChild(el);
+    });
+  } catch (err) {
+    list.innerHTML = `<div class="empty"><div class="empty-icon">❌</div><div class="empty-text">${err.message}</div></div>`;
+  }
+}
+
+// ════════════════════════════════════════════
+// Start
+// ════════════════════════════════════════════
+init();
+</script>
+</body>
+</html>
